@@ -24,6 +24,8 @@ export function useLiveBalls(matchId = 'demo') {
       };
       ws.onmessage = (e) => {
         const b = JSON.parse(e.data);
+        if (b.type === 'commentary')
+          return setBalls((list) => list.map((x) => (x.seq === b.seq ? { ...x, commentary: b.text } : x)));
         if (b.type === 'chat') return setChat((list) => [...list, b].slice(-30));
         if (b.type !== 'ball' || b.seq <= last) return;
         last = b.seq;

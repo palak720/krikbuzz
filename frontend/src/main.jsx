@@ -4,6 +4,7 @@ import { useLiveBalls } from './useLiveBalls';
 import { Scoreboard, Feed, AuthForm } from './components';
 import { Predict } from './Predict';
 import { Chat } from './Chat';
+import { Ask } from './Ask';
 import './styles.css';
 
 function App() {
@@ -29,6 +30,7 @@ function App() {
       {!session && showAuth && <AuthForm onAuth={(s) => { save(s); setShowAuth(false); }} />}
       <Scoreboard balls={balls} />
       <Predict balls={balls} session={session} />
+      <Ask session={session} />
       <Chat messages={chat} session={session} />
       <Feed balls={balls} />
     </main>

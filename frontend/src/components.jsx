@@ -27,7 +27,7 @@ export function Feed({ balls }) {
         {balls.map((b) => (
           <li key={b.seq}>
             <strong>{b.over - 1}.{b.ball}</strong>
-            <span>{b.bowler} to {b.batter}: {b.wicket ? 'out' : `${b.runs} run(s)${b.extra ? ` (${b.extra})` : ''}`}</span>
+            <span>{b.commentary || `${b.bowler} to ${b.batter}: ${label(b)}`}</span>
           </li>
         ))}
       </ul>
