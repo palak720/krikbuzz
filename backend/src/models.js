@@ -16,3 +16,12 @@ const ball = new Schema({
 }, { versionKey: false });
 ball.index({ matchId: 1, seq: 1 }, { unique: true });
 export const Ball = model('Ball', ball);
+
+const prediction = new Schema({
+  userId: String, name: String, matchId: String,
+  game: Number, innings: Number, over: Number,
+  bucket: String, points: { type: Number, default: null },
+});
+// database level guarantee: one prediction per fan per over
+prediction.index({ userId: 1, matchId: 1, game: 1, innings: 1, over: 1 }, { unique: true });
+export const Prediction = model('Prediction', prediction);

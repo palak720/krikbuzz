@@ -1,4 +1,5 @@
 import { Ball } from './models.js';
+import { openOver, scoreOver } from './predictions.js';
 
 const BATTERS = ['Arjun', 'Dev', 'Kabir', 'Ishaan', 'Rohan', 'Vivaan', 'Aditya', 'Neil', 'Sameer', 'Yash', 'Om'];
 const BOWLERS = ['Farhan', 'Gurpreet', 'Manav', 'Nikhil', 'Tarun'];
@@ -41,22 +42,29 @@ export async function createEngine(matchId, onBall) {
   let state = last?.state ?? fresh();
   let score = last?.score ?? null;
   let queue = Promise.resolve();
+  let latest = last;
 
   async function step() {
     const next = bowl(state);
     const doc = await Ball.create({ matchId, seq: seq + 1, ...next.delivery, state: next.state });
-    seq++; state = next.state; score = next.delivery.score; // advance only after save
+    seq++; latest = doc; state = next.state; score = next.delivery.score; // advance only after save
     const { state: _, _id, ...ball } = doc.toObject();
     onBall(matchId, ball);
+    const inningsOver = state.innings !== ball.innings || state.game !== ball.game;
+    if (inningsOver || ball.score.overs.endsWith('.0'))
+      await scoreOver(matchId, ball).catch(console.error);
     return ball;
   }
   // one ball at a time, so the loop and the admin endpoint never collide
-  const next = () => {
-    const result = queue.then(step);
+  // predictions use the same queue, so an over cannot start while one is being saved
+  const run = (task) => {
+    const result = queue.then(task);
     queue = result.catch(() => {});
     return result;
   };
+  const next = () => run(step);
+  const open = () => openOver(latest, state);
   const loop = () => setTimeout(() => next().catch(console.error).finally(loop), 2500);
   loop();
-  return { next, summary: () => ({ id: matchId, title: 'Demo XI vs Sim XI', status: 'live', lastSeq: seq, score }) };
+  return { next, run, open, summary: () => ({ open: open(), id: matchId, title: 'Demo XI vs Sim XI', status: 'live', lastSeq: seq, score }) };
 }
