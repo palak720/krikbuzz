@@ -25,3 +25,6 @@ const prediction = new Schema({
 // database level guarantee: one prediction per fan per over
 prediction.index({ userId: 1, matchId: 1, game: 1, innings: 1, over: 1 }, { unique: true });
 export const Prediction = model('Prediction', prediction);
+
+export const Chat = model('Chat', new Schema(
+  { matchId: String, userId: String, name: String, text: String }, { timestamps: true }));

@@ -3,6 +3,7 @@ import { API, api } from './api';
 
 export function useLiveBalls(matchId = 'demo') {
   const [balls, setBalls] = useState([]);
+  const [chat, setChat] = useState([]);
   const [status, setStatus] = useState('connecting');
 
   useEffect(() => {
@@ -17,9 +18,13 @@ export function useLiveBalls(matchId = 'demo') {
       } catch { return retry(); }
       if (stopped) return;
       ws = new WebSocket(`${API.replace(/^http/, 'ws')}/ws?matchId=${matchId}&since=${last}`);
-      ws.onopen = () => setStatus('live');
+      ws.onopen = () => {
+        setStatus('live');
+        api(`/api/matches/${matchId}/chat`).then((d) => setChat(d.messages)).catch(() => {});
+      };
       ws.onmessage = (e) => {
         const b = JSON.parse(e.data);
+        if (b.type === 'chat') return setChat((list) => [...list, b].slice(-30));
         if (b.type !== 'ball' || b.seq <= last) return;
         last = b.seq;
         setBalls((list) => [b, ...list].slice(0, 60));
@@ -35,5 +40,5 @@ export function useLiveBalls(matchId = 'demo') {
     return () => { stopped = true; clearTimeout(timer); ws?.close(); };
   }, [matchId]);
 
-  return { balls, status };
+  return { balls, chat, status };
 }

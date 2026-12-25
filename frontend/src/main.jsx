@@ -3,10 +3,11 @@ import { createRoot } from 'react-dom/client';
 import { useLiveBalls } from './useLiveBalls';
 import { Scoreboard, Feed, AuthForm } from './components';
 import { Predict } from './Predict';
+import { Chat } from './Chat';
 import './styles.css';
 
 function App() {
-  const { balls, status } = useLiveBalls();
+  const { balls, chat, status } = useLiveBalls();
   const [session, setSession] = useState(() => {
     try { return JSON.parse(localStorage.getItem('session')); } catch { return null; }
   });
@@ -28,6 +29,7 @@ function App() {
       {!session && showAuth && <AuthForm onAuth={(s) => { save(s); setShowAuth(false); }} />}
       <Scoreboard balls={balls} />
       <Predict balls={balls} session={session} />
+      <Chat messages={chat} session={session} />
       <Feed balls={balls} />
     </main>
   );

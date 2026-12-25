@@ -7,7 +7,8 @@ import { auth, requireRole, seedAdmin } from './auth.js';
 import { createHub, ballsSince } from './hub.js';
 import { createEngine } from './engine.js';
 import { BUCKETS, leaderboard } from './predictions.js';
-import { User, Ball, Prediction } from './models.js';
+import { allowMessage, isAbusive } from './chat.js';
+import { User, Ball, Prediction, Chat } from './models.js';
 
 dns.setServers(['8.8.8.8', '1.1.1.1']); // some networks refuse Atlas SRV lookups
 if (!process.env.MONGODB_URI || !process.env.JWT_SECRET) throw new Error('Set MONGODB_URI and JWT_SECRET');
@@ -17,7 +18,8 @@ await seedAdmin();
 
 const app = express();
 const server = http.createServer(app);
-const engine = await createEngine('demo', createHub(server));
+const hub = createHub(server);
+const engine = await createEngine('demo', hub);
 app.use(cors({ origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173' }));
 app.use(express.json({ limit: '10kb' }));
 
@@ -50,5 +52,20 @@ app.post('/api/matches/:id/predictions', requireRole('fan', 'admin'), match, asy
 });
 app.get('/api/matches/:id/leaderboard', match, async (req, res) =>
   res.json({ leaderboard: await leaderboard(req.params.id) }));
+
+const toMessage = (m) => ({ id: String(m._id), name: m.name, text: m.text });
+app.get('/api/matches/:id/chat', match, async (req, res) => {
+  const list = await Chat.find({ matchId: req.params.id }).sort({ _id: -1 }).limit(30);
+  res.json({ messages: list.reverse().map(toMessage) });
+});
+app.post('/api/matches/:id/chat', requireRole('fan', 'admin'), match, async (req, res) => {
+  const text = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
+  if (!text || text.length > 300) return res.status(400).json({ error: 'message must be 1-300 characters' });
+  if (!allowMessage(req.user.id)) return res.status(429).json({ error: 'slow down: 5 messages per 10 seconds' });
+  if (await isAbusive(text)) return res.status(422).json({ error: 'message blocked by moderation' });
+  const message = toMessage(await Chat.create({ matchId: req.params.id, userId: req.user.id, name: req.user.name, text }));
+  hub.broadcast(req.params.id, { type: 'chat', ...message });
+  res.status(201).json({ message });
+});
 
 server.listen(process.env.PORT || 3000, () => console.log('listening'));
