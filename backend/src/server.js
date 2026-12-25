@@ -8,6 +8,8 @@ import { createHub, ballsSince } from './hub.js';
 import { createEngine } from './engine.js';
 import { BUCKETS, leaderboard } from './predictions.js';
 import { allowMessage, isAbusive } from './chat.js';
+import { enhance } from './commentary.js';
+import { answer, findIntent } from './ask.js';
 import { User, Ball, Prediction, Chat } from './models.js';
 
 dns.setServers(['8.8.8.8', '1.1.1.1']); // some networks refuse Atlas SRV lookups
@@ -19,7 +21,10 @@ await seedAdmin();
 const app = express();
 const server = http.createServer(app);
 const hub = createHub(server);
-const engine = await createEngine('demo', hub);
+const engine = await createEngine('demo', (id, ball) => {
+  hub(id, ball);
+  enhance(id, ball, hub).catch(console.error); // not awaited: never delays the feed
+});
 app.use(cors({ origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173' }));
 app.use(express.json({ limit: '10kb' }));
 
@@ -66,6 +71,16 @@ app.post('/api/matches/:id/chat', requireRole('fan', 'admin'), match, async (req
   const message = toMessage(await Chat.create({ matchId: req.params.id, userId: req.user.id, name: req.user.name, text }));
   hub.broadcast(req.params.id, { type: 'chat', ...message });
   res.status(201).json({ message });
+});
+
+app.post('/api/matches/:id/ask', requireRole('fan', 'admin'), match, async (req, res) => {
+  const question = typeof req.body?.question === 'string' ? req.body.question.trim() : '';
+  if (!question || question.length > 200) return res.status(400).json({ error: 'question must be 1-200 characters' });
+  if (!allowMessage(`ask:${req.user.id}`)) return res.status(429).json({ error: 'too many questions, wait a few seconds' });
+  const intent = await findIntent(question);
+  const last = await Ball.findOne({ matchId: req.params.id }).sort({ seq: -1 }).lean();
+  const balls = last ? await Ball.find({ matchId: req.params.id, game: last.game }).sort({ seq: 1 }).lean() : [];
+  res.json({ answer: answer(intent, balls) });
 });
 
 server.listen(process.env.PORT || 3000, () => console.log('listening'));
