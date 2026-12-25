@@ -1,4 +1,5 @@
 import { Ball } from './models.js';
+import { line } from './commentary.js';
 import { openOver, scoreOver } from './predictions.js';
 
 const BATTERS = ['Arjun', 'Dev', 'Kabir', 'Ishaan', 'Rohan', 'Vivaan', 'Aditya', 'Neil', 'Sameer', 'Yash', 'Om'];
@@ -46,7 +47,7 @@ export async function createEngine(matchId, onBall) {
 
   async function step() {
     const next = bowl(state);
-    const doc = await Ball.create({ matchId, seq: seq + 1, ...next.delivery, state: next.state });
+    const doc = await Ball.create({ matchId, seq: seq + 1, ...next.delivery, commentary: line(next.delivery), state: next.state });
     seq++; latest = doc; state = next.state; score = next.delivery.score; // advance only after save
     const { state: _, _id, ...ball } = doc.toObject();
     onBall(matchId, ball);

@@ -10,7 +10,7 @@ export const User = model('User', new Schema({
 
 const ball = new Schema({
   matchId: String, seq: Number, game: Number, innings: Number, over: Number, ball: Number,
-  batter: String, bowler: String, runs: Number, extra: String, wicket: Boolean,
+  batter: String, bowler: String, runs: Number, extra: String, wicket: Boolean, commentary: String,
   score: Object, // scoreboard after this ball
   state: Object, // simulator state, used to resume after restart
 }, { versionKey: false });
