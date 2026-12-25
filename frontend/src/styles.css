@@ -19,3 +19,4 @@ input { display:block; width:100%; padding:.6rem; font:inherit; }
 button { font:inherit; padding:.6rem 1rem; background:var(--board); color:var(--chalk); border:0; cursor:pointer; }
 .link { background:none; color:var(--ink); text-decoration:underline; }
 :focus-visible { outline:3px solid var(--ball); }
+.bucket { margin-right:.5rem; min-width:5rem; }
