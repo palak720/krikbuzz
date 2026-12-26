@@ -1,5 +1,6 @@
 import dns from 'node:dns';
 import http from 'node:http';
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import cors from 'cors';
 import mongoose from 'mongoose';
@@ -82,5 +83,8 @@ app.post('/api/matches/:id/ask', requireRole('fan', 'admin'), match, async (req,
   const balls = last ? await Ball.find({ matchId: req.params.id, game: last.game }).sort({ seq: 1 }).lean() : [];
   res.json({ answer: answer(intent, balls) });
 });
+
+
+app.use(express.static(fileURLToPath(new URL('../../frontend/dist', import.meta.url))));
 
 server.listen(process.env.PORT || 3000, () => console.log('listening'));

@@ -17,7 +17,7 @@ export function useLiveBalls(matchId = 'demo') {
         }
       } catch { return retry(); }
       if (stopped) return;
-      ws = new WebSocket(`${API.replace(/^http/, 'ws')}/ws?matchId=${matchId}&since=${last}`);
+      ws = new WebSocket(`${(API || location.origin).replace(/^http/, 'ws')}/ws?matchId=${matchId}&since=${last}`);
       ws.onopen = () => {
         setStatus('live');
         api(`/api/matches/${matchId}/chat`).then((d) => setChat(d.messages)).catch(() => {});
