@@ -25,6 +25,8 @@ React + Vite, Node + Express, `ws`, MongoDB Atlas, Groq, Render.
     cd backend && npm test
     node scripts/load.js https://krikbuzz-2gh3.onrender.com
 
+    npm run test:contract   # needs a running server
+
 ## API
 | Method | Path | Auth |
 |---|---|---|
@@ -37,4 +39,4 @@ React + Vite, Node + Express, `ws`, MongoDB Atlas, Groq, Render.
 | WS | /ws?matchId=demo&since= | no |
 
 ## Not done yet
-Redis scaling, innings summary, PWA, push notifications, HTTP contract tests.
+Redis scaling, innings summary, PWA, push notifications.
