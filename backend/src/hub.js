@@ -31,11 +31,18 @@ export function createHub(server) {
     }
   });
 
-  return (matchId, ball) => {
+  const onBall = (matchId, ball) => {
     for (const c of clients) {
       if (c.matchId !== matchId) continue;
       if (c.buffer) c.buffer.push(ball);
       else send(c, ball);
     }
   };
+  // chat and commentary updates go to every fan of the match
+  onBall.broadcast = (matchId, message) => {
+    const data = JSON.stringify(message);
+    for (const c of clients)
+      if (c.matchId === matchId && c.ws.readyState === WebSocket.OPEN) c.ws.send(data);
+  };
+  return onBall;
 }
