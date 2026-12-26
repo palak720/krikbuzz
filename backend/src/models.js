@@ -9,6 +9,7 @@ export const User = model('User', new Schema({
 }));
 
 const ball = new Schema({
+    at: { type: Date, default: Date.now, expires: '1d' }, // delete balls after a day
   matchId: String, seq: Number, game: Number, innings: Number, over: Number, ball: Number,
   batter: String, bowler: String, runs: Number, extra: String, wicket: Boolean, commentary: String,
   score: Object, // scoreboard after this ball
